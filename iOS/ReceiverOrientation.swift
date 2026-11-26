@@ -1,4 +1,5 @@
 import Combine
+import CoreMotion
 import UIKit
 
 final class ReceiverAppDelegate: NSObject, UIApplicationDelegate {
@@ -29,6 +30,8 @@ final class ReceiverOrientation: NSObject, UIWindowSceneDelegate, ObservableObje
     private var initialOrientationDeadline: TimeInterval?
     private var orientationObserver: AnyCancellable?
     private var dismissSuggestion: Task<Void, Never>?
+    private let motion = CMMotionManager()
+    private var hasMotionSample = false
 
     var supportedOrientations: UIInterfaceOrientationMask { lockedOrientation?.mask ?? .all }
 
@@ -53,7 +56,11 @@ final class ReceiverOrientation: NSObject, UIWindowSceneDelegate, ObservableObje
                 : initialOrientation
             refreshSupportedOrientations(in: scene)
             Log.info("orientation at launch: interface=\(initialOrientation.rawValue), device=\(device.orientation.rawValue)")
-            if let physical = lastPhysicalOrientation, physical != lockedOrientation {
+            if motion.isDeviceMotionAvailable {
+                // Start from a fresh gravity reading even when UIKit reports an old orientation.
+                lastPhysicalOrientation = nil
+                initialOrientationDeadline = ProcessInfo.processInfo.systemUptime + 0.5
+            } else if let physical = lastPhysicalOrientation, physical != lockedOrientation {
                 requestRotation(to: physical, in: scene)
             } else if device.orientation == .unknown {
                 // The first sensor sample can arrive after the scene becomes active.
@@ -64,7 +71,11 @@ final class ReceiverOrientation: NSObject, UIWindowSceneDelegate, ObservableObje
         orientationObserver = NotificationCenter.default.publisher(
             for: UIDevice.orientationDidChangeNotification
         )
-        .sink { [weak self] _ in self?.deviceDidRotate(device.orientation) }
+        .sink { [weak self] _ in
+            guard let self, !self.hasMotionSample else { return }
+            self.deviceDidRotate(device.orientation)
+        }
+        startMotionUpdates()
     }
 
     func sceneWillResignActive(_ scene: UIScene) {
@@ -73,8 +84,27 @@ final class ReceiverOrientation: NSObject, UIWindowSceneDelegate, ObservableObje
             orientationObserver = nil
             UIDevice.current.endGeneratingDeviceOrientationNotifications()
         }
+        motion.stopDeviceMotionUpdates()
+        hasMotionSample = false
         initialOrientationDeadline = nil
         clearSuggestion()
+    }
+
+    private func startMotionUpdates() {
+        guard motion.isDeviceMotionAvailable else { return }
+        motion.deviceMotionUpdateInterval = 0.1
+        motion.startDeviceMotionUpdates(to: .main) { [weak self] sample, _ in
+            guard let self, self.motion.isDeviceMotionActive, let gravity = sample?.gravity else { return }
+            self.hasMotionSample = true
+            // Ignore a flat or diagonal pose until an edge points down clearly.
+            let horizontal = abs(gravity.x)
+            let vertical = abs(gravity.y)
+            if horizontal > 0.65, horizontal - vertical > 0.18 {
+                self.deviceDidRotate(gravity.x < 0 ? .landscapeLeft : .landscapeRight)
+            } else if gravity.y < -0.65, vertical - horizontal > 0.18 {
+                self.deviceDidRotate(.portrait)
+            }
+        }
     }
 
     private func deviceDidRotate(_ physicalOrientation: UIDeviceOrientation) {

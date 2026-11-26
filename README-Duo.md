@@ -6,7 +6,7 @@
 
 Mac 继续使用 [官方 OpenDisplay](https://github.com/peetzweg/opendisplay/releases/tag/v1.30.3)。iPhone 上的修改版叫 **OpenDisplay Duo**，使用独立的 App 标识 `com.local.opendisplay.duo`，可以和原版并存。连接时只打开其中一个接收端。USB 连接走原来的端口，Wi-Fi 仍可在 Mac 端的设备列表里选择。
 
-进入接收界面后，iPhone 会锁定当前方向。转动手机时，左下角出现旋转按钮。三秒内点按会切换并锁定新方向，超时会收起按钮。折叠和展开时，接收端仍按实际窗口尺寸向 Mac 上报。此功能用于 iOS 16 及以上的 iPhone，iPad 沿用上游行为。
+进入接收界面后，iPhone 会锁定当前方向。转动手机时，左下角出现旋转按钮。三秒内点按会切换并锁定新方向，超时会收起按钮。方向通过手机的运动传感器在本地判断，平放时保持原来的方向。折叠和展开时，接收端仍按实际窗口尺寸向 Mac 上报。此功能用于 iOS 16 及以上的 iPhone，iPad 沿用上游行为。
 
 ## 构建
 
