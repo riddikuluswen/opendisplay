@@ -15,6 +15,8 @@
 
 # OpenDisplay
 
+[OpenDisplay Duo 使用与构建说明](README-Duo.md)
+
 **Turn your spare devices into second monitors for your Mac — free, open source, no subscription.**
 
 iPhone, iPad, spare Macs, and Android (beta); a Linux sender and receiver are in beta too. A self-hosted

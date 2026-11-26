@@ -12,6 +12,8 @@ let macAppURL = URL(string: "https://opendisplay.app/")!
 
 @main
 struct OpenSidecarPhoneApp: App {
+    @UIApplicationDelegateAdaptor(ReceiverAppDelegate.self) private var appDelegate
+
     var body: some Scene {
         WindowGroup {
             ReceiverScreen()
@@ -37,6 +39,7 @@ extension UIWindow {
 // MARK: - Root screen
 
 struct ReceiverScreen: View {
+    @EnvironmentObject private var orientation: ReceiverOrientation
     @StateObject private var model = ReceiverModel()
     @StateObject private var versionGate = VersionGate()
     @State private var showSettings = false
@@ -69,6 +72,25 @@ struct ReceiverScreen: View {
     }
 
     var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            receiverContent
+            if orientation.suggestedOrientation != nil {
+                Button(action: orientation.acceptSuggestion) {
+                    Image(systemName: "rotate.right")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 46, height: 46)
+                        .background(.black.opacity(0.78), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Rotate display")
+                .accessibilityIdentifier("receiver.rotateDisplay")
+                .padding(14)
+            }
+        }
+    }
+
+    private var receiverContent: some View {
         // Kept for its layout (fill the window, top-leading); the panel size
         // comes from WindowObserver below, not from the proxy.
         GeometryReader { _ in
